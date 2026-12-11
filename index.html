@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Marcador Futsal OBS</title>
+<style>
+  @import url('https://googleapis.com');
+
+  body {
+    margin: 0;
+    padding: 15px;
+    background-color: transparent;
+    font-family: 'Montserrat', sans-serif;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  .scoreboard-container {
+    width: 820px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid #222;
+  }
+
+  .top-banner {
+    background: linear-gradient(90deg, #111 0%, #222 50%, #111 100%);
+    color: #ffffff;
+    text-align: center;
+    padding: 6px 15px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border-bottom: 2px solid #d4af37;
+  }
+
+  .main-row {
+    display: flex;
+    align-items: stretch;
+    height: 85px;
+  }
+
+  .team-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 5px 15px;
+    transition: background-color 0.3s, color 0.3s;
+    text-align: center;
+    font-size: 60px;
+  }
+
+  .team-name {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1.1;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-family: Bahnschrift;
+  }
+
+  .fouls-container {
+    display: flex;
+    gap: 6px;
+  }
+
+  .foul-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, 0.25);
+    border: 1.5px solid currentColor;
+    transition: background-color 0.2s;
+  }
+
+  .foul-dot.active {
+    background-color: #ff2a2a;
+    border-color: #ffffff;
+    box-shadow: 0 0 6px #ff2a2a;
+  }
+
+  .score-box {
+    width: 75px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 46px;
+    font-weight: 900;
+    border-left: 2px solid rgba(0,0,0,0.15);
+    border-right: 2px solid rgba(0,0,0,0.15);
+    transition: background-color 0.3s, color 0.3s;
+    font-family: Bahnschrift;
+  }
+
+  .center-box {
+    width: 130px;
+    background-color: #12151c;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .timer {
+    font-size: 30px;
+    font-weight: 800;
+    color: #ffd700;
+    letter-spacing: 1px;
+    font-family: Bahnschrift ;
+  }
+
+  .period {
+    background-color: #2c323d;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 2px 10px;
+    border-radius: 4px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="scoreboard-container">
+    <div class="top-banner" id="displayBanner">LIGA MUNICIPAL DE FUTSAL HUACARAJE - FECHA 1 (DAMAS)</div>
+    
+    <div class="main-row">
+      <div class="team-box" id="boxTeamA" style="background-color: #f7e600; color: #007a33;">
+        <div class="team-name" id="displayTeamA">DEPORTIVO ITÉNEZ</div>
+        <div class="fouls-container" id="foulsA">
+          <div class="foul-dot"></div><div class="foul-dot"></div><div class="foul-dot"></div><div class="foul-dot"></div><div class="foul-dot"></div>
+        </div>
+      </div>
+
+      <div class="score-box" id="boxScoreA" style="background-color: #f7e600; color: #007a33;">
+        <span id="displayScoreA">0</span>
+      </div>
+
+      <div class="center-box">
+        <div class="timer" id="displayTimer">20:00</div>
+        <div class="period" id="displayPeriod">1T</div>
+      </div>
+
+      <div class="score-box" id="boxScoreB" style="background-color: #38b6ff; color: #ffffff;">
+        <span id="displayScoreB">0</span>
+      </div>
+
+      <div class="team-box" id="boxTeamB" style="background-color: #38b6ff; color: #ffffff;">
+        <div class="team-name" id="displayTeamB">REAL HUACARAJE</div>
+        <div class="fouls-container" id="foulsB">
+          <div class="foul-dot"></div><div class="foul-dot"></div><div class="foul-dot"></div><div class="foul-dot"></div><div class="foul-dot"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = (sec % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function updateDots(containerId, count) {
+    const dots = document.getElementById(containerId).children;
+    for (let i = 0; i < dots.length; i++) {
+      if (i < count) dots[i].classList.add('active');
+      else dots[i].classList.remove('active');
+    }
+  }
+
+  function syncScoreboard() {
+    const rawData = localStorage.getItem('futsalHuacarajeData');
+    if (!rawData) return;
+    
+    const data = JSON.parse(rawData);
+
+    document.getElementById('displayBanner').innerText = data.banner;
+    document.getElementById('displayTeamA').innerText = data.teamA;
+    document.getElementById('displayTeamB').innerText = data.teamB;
+    document.getElementById('displayScoreA').innerText = data.scoreA;
+    document.getElementById('displayScoreB').innerText = data.scoreB;
+    document.getElementById('displayTimer').innerText = formatTime(data.timeSeconds);
+    document.getElementById('displayPeriod').innerText = data.period;
+
+    document.getElementById('boxTeamA').style.backgroundColor = data.bgColorA;
+    document.getElementById('boxTeamA').style.color = data.txtColorA;
+    document.getElementById('boxScoreA').style.backgroundColor = data.bgColorA;
+    document.getElementById('boxScoreA').style.color = data.txtColorA;
+
+    document.getElementById('boxTeamB').style.backgroundColor = data.bgColorB;
+    document.getElementById('boxTeamB').style.color = data.txtColorB;
+    document.getElementById('boxScoreB').style.backgroundColor = data.bgColorB;
+    document.getElementById('boxScoreB').style.color = data.txtColorB;
+
+    updateDots('foulsA', data.foulsA);
+    updateDots('foulsB', data.foulsB);
+  }
+
+  setInterval(syncScoreboard, 200);
+  syncScoreboard();
+</script>
+</body>
+</html>
